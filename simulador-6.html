@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulador: Ecuaciones con Balanza Dinámica</title>
+    <style>
+        * {box-sizing: border-box; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0;}
+        html {font-size: 16px;}
+        body {max-width: 100%; margin: 0 auto; padding: 15px; background: #f8fafc; color: #1e293b; min-height: 100vh;}
+        h1 {text-align: center; color: #1e40af; margin-bottom: 15px; font-size: clamp(22px, 5vw, 28px);}
+        .seccion {background: white; padding: clamp(15px, 4vw, 25px); border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);}
+
+        /* SELECCIÓN DE NIVELES */
+        .contenedor-niveles {display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0;}
+        .boton-nivel {padding: clamp(10px, 3vw, 14px) clamp(15px, 4vw, 22px); border: 3px solid #cbd5e1; background: white; border-radius: 12px; font-size: clamp(15px, 3vw, 17px); font-weight: 600; cursor: pointer; transition: all 0.3s ease;}
+        .boton-nivel.activo {border-color: #2563eb; background: #eff6ff; color: #1d4ed8; transform: translateY(-2px);}
+        .boton-nivel:hover {border-color: #93c5fd;}
+
+        /* DESLIZADORES RESPONSIVOS */
+        .contenedor-deslizadores {display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 15px 0;}
+        .deslizador {width: clamp(180px, 45%, 240px); padding: 12px; background: #f1f5f9; border-radius: 12px; border: 1px solid #e2e8f0;}
+        .deslizador label {font-weight: 600; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: clamp(14px, 3vw, 16px);}
+        .valor {font-size: clamp(16px, 4vw, 20px); font-weight: bold; color: #ea580c;}
+        input[type="range"] {width: 100%; height: 8px; border-radius: 4px; background: #cbd5e1; outline: none; cursor: pointer; accent-color: #2563eb;}
+
+        /* ECUACIÓN DESTACADA */
+        .ecuacion-actual {font-size: clamp(20px, 6vw, 28px); font-weight: bold; text-align: center; margin: 15px 0; padding: clamp(12px, 4vw, 18px); background: #fff7ed; border-radius: 14px; color: #c2410c; border: 3px solid #fdba74; word-break: break-all;}
+
+        /* BALANZA DINÁMICA */
+        .contenedor-balanza {position: relative; height: clamp(280px, 70vw, 350px); margin: 20px auto; max-width: 580px; width: 100%;}
+        .base {position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: clamp(140px, 30vw, 180px); height: clamp(40px, 10vw, 50px); background: linear-gradient(180deg, #60a5fa, #3b82f6, #1d4ed8); border-radius: 50%; border: 4px solid #1e293b;}
+        .columna {position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); width: clamp(24px, 6vw, 30px); height: clamp(140px, 35vw, 170px); background: linear-gradient(90deg, #93c5fd, #3b82f6, #1d4ed8, #3b82f6, #93c5fd); border: 4px solid #1e293b; border-radius: 2px;}
+        .cabeza {position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: clamp(30px, 7vw, 36px); height: clamp(30px, 7vw, 36px); background: radial-gradient(circle at 30% 30%, #bfdbfe, #60a5fa, #2563eb); border: 4px solid #1e293b; border-radius: 50%;}
+        .barra {position: absolute; top: 30px; left: 0; width: 100%; height: clamp(12px, 3vw, 16px); background: linear-gradient(180deg, #fb923c, #ea580c, #c2410c); border: 4px solid #1e293b; border-radius: 8px; transition: transform 0.7s ease-in-out; transform-origin: center center;}
+        .extremo-izq {position: absolute; left: -6px; top: -4px; width: clamp(16px, 4vw, 20px); height: clamp(18px, 5vw, 24px); background: #ea580c; border: 4px solid #1e293b; border-radius: 50% 0 0 50%;}
+        .extremo-der {position: absolute; right: -6px; top: -4px; width: clamp(16px, 4vw, 20px); height: clamp(18px, 5vw, 24px); background: #ea580c; border: 4px solid #1e293b; border-radius: 0 50% 50% 0;}
+        .cuerda {position: absolute; top: 16px; width: 4px; height: clamp(35px, 9vw, 45px); background: #3b82f6; border: 2px solid #1e293b; transition: transform 0.7s ease-in-out; transform-origin: top center;}
+        .cuerda-izq {left: clamp(40px, 12vw, 60px);}
+        .cuerda-der {right: clamp(40px, 12vw, 60px);}
+        .plato {position: absolute; top: clamp(50px, 13vw, 55px); width: clamp(120px, 35vw, 160px); height: clamp(55px, 15vw, 70px); background: radial-gradient(circle at 30% 30%, #fdba74, #f97316, #ea580c); border: 4px solid #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: clamp(14px, 3.5vw, 17px); color: #7c2d12; transition: transform 0.7s ease-in-out; padding: 5px; text-align: center;}
+        .plato-izq {left: clamp(5px, 3vw, 10px);}
+        .plato-der {right: clamp(5px, 3vw, 10px);}
+
+        /* RETROALIMENTACIÓN */
+        .retroalimentacion {background: #f0fdf4; border-left: 5px solid #10b981; padding: clamp(12px, 4vw, 18px); margin: 15px 0; border-radius: 12px; font-size: clamp(14px, 3vw, 16px); line-height: 1.6; display: none;}
+        .retroalimentacion h4 {color: #166534; margin-bottom: 8px;}
+        .paso {margin: 5px 0; padding-left: 8px;}
+        .destacado {font-weight: bold; color: #c2410c;}
+
+        /* ÁREA DE PRÁCTICA */
+        .area-practica {text-align: center; margin: 20px 0 10px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;}
+        input[type="number"] {padding: clamp(12px, 3vw, 14px); font-size: clamp(16px, 4vw, 18px); width: clamp(150px, 50%, 190px); border-radius: 12px; border: 2px solid #cbd5e1; text-align: center;}
+        button {background: #2563eb; color: white; border: none; padding: clamp(12px, 3vw, 14px) clamp(18px, 5vw, 24px); border-radius: 12px; margin: 5px; font-size: clamp(15px, 3vw, 17px); font-weight: 500; cursor: pointer; transition: all 0.3s ease;}
+        button:hover {background: #1d4ed8; transform: translateY(-2px);}
+        #resultado {margin-top: 12px; padding: clamp(12px, 4vw, 18px); border-radius: 12px; font-weight: bold; font-size: clamp(15px, 3vw, 17px); text-align: center;}
+        .correcto {background: #ecfdf5; color: #166534; border: 2px solid #4ade80;}
+        .incorrecto {background: #fff1f2; color: #9f1239; border: 2px solid #fda4af;}
+        .aviso {background: #fffbeb; color: #92400e; border: 2px solid #fcd34d;}
+
+        .oculto {display: none !important;}
+        @media (max-width: 480px) {.contenedor-deslizadores {flex-direction: column; align-items: center;} .deslizador {width: 100%; max-width: 280px;}}
+    </style>
+</head>
+<body>
+
+<h1>⚖️ Simulador de Ecuaciones - Niveles Progresivos</h1>
+
+<div class="seccion">
+    <h3 style="text-align:center; margin-bottom:12px;">Selecciona el nivel</h3>
+    <div class="contenedor-niveles">
+        <button class="boton-nivel activo" onclick="cambiarNivel(1)">Nivel 1: x + a = b</button>
+        <button class="boton-nivel" onclick="cambiarNivel(2)">Nivel 2: ax + b = c</button>
+        <button class="boton-nivel" onclick="cambiarNivel(3)">Nivel 3: ax + b = cx + d</button>
+    </div>
+
+    <h3 style="text-align:center; margin-bottom:15px;">Ajusta los valores</h3>
+    <div class="contenedor-deslizadores">
+        <!-- NIVEL 1 -->
+        <div class="deslizador" id="grupoN1a">
+            <label>Valor (a): <span id="valN1a" class="valor">5</span></label>
+            <input type="range" id="rangoN1a" min="-10" max="10" value="5">
+        </div>
+        <div class="deslizador" id="grupoN1b">
+            <label>Valor (b): <span id="valN1b" class="valor">12</span></label>
+            <input type="range" id="rangoN1b" min="-10" max="20" value="12">
+        </div>
+        <!-- NIVEL 2 -->
+        <div class="deslizador oculto" id="grupoN2a">
+            <label>Coeficiente (a): <span id="valN2a" class="valor">2</span></label>
+            <input type="range" id="rangoN2a" min="1" max="10" value="2">
+        </div>
+        <div class="deslizador oculto" id="grupoN2b">
+            <label>Término (b): <span id="valN2b" class="valor">5</span></label>
+            <input type="range" id="rangoN2b" min="-10" max="10" value="5">
+        </div>
+        <div class="deslizador oculto" id="grupoN2c">
+            <label>Resultado (c): <span id="valN2c" class="valor">15</span></label>
+            <input type="range" id="rangoN2c" min="-10" max="50" value="15">
+        </div>
+        <!-- NIVEL 3 -->
+        <div class="deslizador oculto" id="grupoN3a">
+            <label>Coef. izq. (a): <span id="valN3a" class="valor">3</span></label>
+            <input type="range" id="rangoN3a" min="1" max="10" value="3">
+        </div>
+        <div class="deslizador oculto" id="grupoN3b">
+            <label>Término izq. (b): <span id="valN3b" class="valor">4</span></label>
+            <input type="range" id="rangoN3b" min="-10" max="10" value="4">
+        </div>
+        <div class="deslizador oculto" id="grupoN3c">
+            <label>Coef. der. (c): <span id="valN3c" class="valor">1</span></label>
+            <input type="range" id="rangoN3c" min="1" max="10" value="1">
+        </div>
+        <div class="deslizador oculto" id="grupoN3d">
+            <label>Término der. (d): <span id="valN3d" class="valor">10</span></label>
+            <input type="range" id="rangoN3d" min="-10" max="20" value="10">
+        </div>
+    </div>
+
+    <div class="ecuacion-actual" id="ecuacionMostrar">x + 5 = 12</div>
+
+    <!-- BALANZA -->
+    <div class="contenedor-balanza">
+        <div class="base"></div>
+        <div class="columna"></div>
+        <div class="cabeza"></div>
+        <div class="barra" id="barraBalanza">
+            <div class="extremo-izq"></div>
+            <div class="extremo-der"></div>
+        </div>
+        <div class="cuerda cuerda-izq" id="cuerdaIzq"></div>
+        <div class="cuerda cuerda-der" id="cuerdaDer"></div>
+        <div class="plato plato-izq" id="platoIzq"><div id="textoIzq">x + 5</div></div>
+        <div class="plato plato-der" id="platoDer"><div id="textoDer">12</div></div>
+    </div>
+
+    <div class="retroalimentacion" id="retroalimentacion"></div>
+</div>
+
+<div class="seccion">
+    <h3 style="text-align:center;">Escribe y comprueba tu respuesta</h3>
+    <div class="area-practica">
+        <input type="number" id="respuestaX" placeholder="Valor de x">
+        <button onclick="verificarResultado()">✅ Comprobar</button>
+        <button onclick="generarAleatorio()">🎲 Nueva ecuación</button>
+    </div>
+    <div id="resultado"></div>
+</div>
+
+<script>
+let nivelActual = 1;
+let xCorrecto = 0;
+
+// ELEMENTOS GENERALES
+const ecuacionMostrar = document.getElementById('ecuacionMostrar');
+const barraBalanza = document.getElementById('barraBalanza');
+const cuerdaIzq = document.getElementById('cuerdaIzq');
+const cuerdaDer = document.getElementById('cuerdaDer');
+const platoIzq = document.getElementById('platoIzq');
+const platoDer = document.getElementById('platoDer');
+const textoIzq = document.getElementById('textoIzq');
+const textoDer = document.getElementById('textoDer');
+const retroalimentacion = document.getElementById('retroalimentacion');
+const respuestaX = document.getElementById('respuestaX');
+const resultado = document.getElementById('resultado');
+
+// ACTUALIZAR MOVIMIENTO DE LA BALANZA
+function actualizarBalanza(valorIzq, valorDer) {
+    const diferencia = valorIzq - valorDer;
+    // Limitar inclinación máxima
+    const inclinacion = Math.max(-15, Math.min(15, diferencia * 1.2));
+    
+    // Aplicar movimiento sincronizado
+    barraBalanza.style.transform = `rotate(${inclinacion}deg)`;
+    cuerdaIzq.style.transform = `rotate(${15 - inclinacion}deg)`;
+    cuerdaDer.style.transform = `rotate(${-15 - inclinacion}deg)`;
+    platoIzq.style.transform = `translateY(${inclinacion * 1.5}px) rotate(${-inclinacion}deg)`;
+    platoDer.style.transform = `translateY(${-inclinacion * 1.5}px) rotate(${-inclinacion}deg)`;
+}
+
+// CAMBIAR ENTRE NIVELES
+function cambiarNivel(nivel) {
+    nivelActual = nivel;
+    document.querySelectorAll('.boton-nivel').forEach(b => b.classList.remove('activo'));
+    event.target.classList.add('activo');
+    document.querySelectorAll('.deslizador').forEach(g => g.classList.add('oculto'));
+    
+    if (nivel === 1) {
+        document.getElementById('grupoN1a').classList.remove('oculto');
+        document.getElementById('grupoN1b').classList.remove('oculto');
+    } else if (nivel === 2) {
+        document.getElementById('grupoN2a').classList.remove('oculto');
+        document.getElementById('grupoN2b').classList.remove('oculto');
+        document.getElementById('grupoN2c').classList.remove('oculto');
+    } else {
+        document.getElementById('grupoN3a').classList.remove('oculto');
+        document.getElementById('grupoN3b').classList.remove('oculto');
+        document.getElementById('grupoN3c').classList.remove('oculto');
+        document.getElementById('grupoN3d').classList.remove('oculto');
+    }
+    actualizarTodo();
+    respuestaX.value = '';
+    resultado.innerHTML = '';
+    retroalimentacion.style.display = 'none';
+}
+
+// ACTUALIZAR ECUACIÓN Y MOVIMIENTO
+function actualizarTodo() {
+    let ecuacion, ladoIzq, ladoDer, valIzq, valDer;
+
+    if (nivelActual === 1) {
+        const a = parseInt(document.getElementById('rangoN1a').value);
+        const b = parseInt(document.getElementById('rangoN1b').value);
+        document.getElementById('valN1a').textContent = a;
+        document.getElementById('valN1b').textContent = b;
+        const signoA = a >= 0 ? `+ ${a}` : `- ${Math.abs(a)}`;
+        ecuacion = `x ${signoA} = ${b}`;
+        ladoIzq = `x ${signoA}`;
+        ladoDer = `${b}`;
+        xCorrecto = b - a;
+        // Simular desequilibrio inicial
+        valIzq = 0 + a;
+        valDer = b;
+    } 
+    else if (nivelActual === 2) {
+        const a = parseInt(document.getElementById('rangoN2a').value);
+        const b = parseInt(document.getElementById('rangoN2b').value);
+        const c = parseInt(document.getElementById('rangoN2c').value);
+        document.getElementById('valN2a').textContent = a;
+        document.getElementById('valN2b').textContent = b;
+        document.getElementById('valN2c').textContent = c;
+        const signoB = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+        ecuacion = `${a}x ${signoB} = ${c}`;
+        ladoIzq = `${a}x ${signoB}`;
+        ladoDer = `${c}`;
+        xCorrecto = (c - b) / a;
+        valIzq = a * 0 + b;
+        valDer = c;
+    } 
+    else {
+        const a = parseInt(document.getElementById('rangoN3a').value);
+        const b = parseInt(document.getElementById('rangoN3b').value);
+        const c = parseInt(document.getElementById('rangoN3c').value);
+        const d = parseInt(document.getElementById('rangoN3d').value);
+        document.getElementById('valN3a').textContent = a;
+        document.getElementById('valN3b').textContent = b;
+        document.getElementById('valN3c').textContent = c;
+        document.getElementById('valN3d').textContent = d;
+        const signoB = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+        const signoD = d >= 0 ? `+ ${d}` : `- ${Math.abs(d)}`;
+        ecuacion = `${a}x ${signoB} = ${c}x ${signoD}`;
+        ladoIzq = `${a}x ${signoB}`;
+        ladoDer = `${c}x ${signoD}`;
+        xCorrecto = (d - b) / (a - c);
+        valIzq = a * 0 + b;
+        valDer = c * 0 + d;
+    }
+
+    // Actualizar textos
+    ecuacionMostrar.textContent = ecuacion;
+    textoIzq.textContent = ladoIzq;
+    textoDer.textContent = ladoDer;
+
+    // ACTIVAR MOVIMIENTO AUTOMÁTICO
+    actualizarBalanza(valIzq, valDer);
+
+    retroalimentacion.style.display = 'none';
+    resultado.innerHTML = '';
+    resultado.className = '';
+}
+
+// VERIFICAR RESPUESTA Y EQUILIBRAR
+function verificarResultado() {
+    const respuestaEstudiante = parseFloat(respuestaX.value);
+    resultado.className = '';
+
+    if (respuestaX.value.trim() === '') {
+        resultado.innerHTML = '⚠️ Escribe el valor de x antes de comprobar.';
+        resultado.className = 'aviso';
+        retroalimentacion.style.display = 'none';
+        return;
+    }
+
+    retroalimentacion.style.display = 'block';
+    let pasos = '';
+
+    if (nivelActual === 1) {
+        const a = parseInt(document.getElementById('rangoN1a').value);
+        const b = parseInt(document.getElementById('rangoN1b').value);
+        const operacion = a >= 0 ? `Restamos ${a} a ambos lados` : `Sumamos ${Math.abs(a)} a ambos lados`;
+        pasos = `
+            <h4>📚 Resolución paso a paso:</h4>
+            <div class="paso">1. Ecuación: <span class="destacado">x ${a >=0 ? '+' : '-'} ${Math.abs(a)} = ${b}</span></div>
+            <div class="paso">2. ${operacion}: <span class="destacado">x = ${b - a}</span></div>
+            <div class="paso" style="margin-top:10px; color:#166534;">✅ Solución final: <strong>x = ${xCorrecto}</strong></div>
+        `;
+    } 
+    else if (nivelActual === 2) {
+        const a = parseInt(document.getElementById('rangoN2a').value);
+        const b = parseInt(document.getElementById('rangoN2b').value);
+        const c = parseInt(document.getElementById('rangoN2c').value);
+        const operacion1 = b >= 0 ? `Restamos ${b} a ambos lados` : `Sumamos ${Math.abs(b)} a ambos lados`;
+        const res1 = c - b;
+        pasos = `
+            <h4>📚 Resolución paso a paso:</h4>
+            <div class="paso">1. Ecuación: <span class="destacado">${a}x ${b >=0 ? '+' : '-'} ${Math.abs(b)} = ${c}</span></div>
+            <div class="paso">2. ${operacion1}: <span class="destacado">${a}x = ${res1}</span></div>
+            <div class="paso">3. Dividimos entre ${a}: <span class="destacado">x = ${res1} ÷ ${a} = ${xCorrecto}</span></div>
+            <div class="paso" style="margin-top:10px; color:#166534;">✅ Solución final: <strong>x = ${xCorrecto}</strong></div>
+        `;
+    } 
+    else {
+        const a = parseInt(document.getElementById('rangoN3a').value);
+        const b = parseInt(document.getElementById('rangoN3b').value);
+        const c = parseInt(document.getElementById('rangoN3c').value);
+        const d = parseInt(document.getElementById('rangoN3d').value);
+        const operacion1 = `Restamos ${c}x a ambos lados`;
+        const res1 = a - c;
+        const operacion2 = b >= 0 ? `Restamos ${b} a ambos lados` : `Sumamos ${Math.abs(b)} a ambos lados`;
+        const res2 = d - b;
+        pasos = `
+            <h4>📚 Resolución paso a paso:</h4>
+            <div class="paso">1. Ecuación: <span class="destacado">${a}x ${b >=0 ? '+' : '-'} ${Math.abs(b)} = ${c}x ${d >=0 ? '+' : '-'} ${Math.abs(d)}</span></div>
+            <div class="paso">2. ${operacion1}: <span class="destacado">${res1}x ${b >=0 ? '+' : '-'} ${Math.abs(b)} = ${d}</span></div>
+            <div class="paso">3. ${operacion2}: <span class="destacado">${res1}x = ${res2}</span></div>
+            <div class="paso">4. Dividimos entre ${res1}: <span class="destacado">x = ${res2} ÷ ${res1} = ${xCorrecto}</span></div>
+            <div class="paso" style="margin-top:10px; color:#166534;">✅ Solución final: <strong>x = ${xCorrecto}</strong></div>
+        `;
+    }
+
+    retroalimentacion.innerHTML = pasos;
+
+    if (respuestaEstudiante === xCorrecto) {
+        resultado.innerHTML = `✅ ¡Acertaste! La balanza se ha equilibrado perfectamente 🎉`;
+        resultado.className = 'correcto';
+        // Equilibrar completamente
+        actualizarBalanza(0, 0);
+    } else {
+        resultado.innerHTML = `❌ No es correcto. Revisa los pasos e intenta nuevamente.`;
+        resultado.className = 'incorrecto';
+    }
+}
+
+// GENERAR ECUACIONES NUEVAS
+function generarAleatorio() {
+    let a, b, c, d, x;
+    if (nivelActual === 1) {
+        do {
+            a = Math.floor(Math.random() * 21) - 10;
+            x = Math.floor(Math.random() * 11) - 5;
+            b = x + a;
+        } while (b < -10 || b > 20);
+        document.getElementById('rangoN1a').value = a;
+        document.getElementById('rangoN1b').value = b;
+    } else if (nivelActual === 2) {
+        do {
+            a = Math.floor(Math.random() * 9) + 1;
+            b = Math.floor(Math.random() * 21) - 10;
+            x = Math.floor(Math.random() * 11) - 5;
+            c = a * x + b;
+        } while (c < -10 || c > 50);
+        document.getElementById('rangoN2a').value = a;
+        document.getElementById('rangoN2b').value = b;
+        document.getElementById('rangoN2c').value = c;
+    } else {
+        do {
+            a = Math.floor(Math.random() * 9) + 2;
+            b = Math.floor(Math.random() * 21) - 10;
+            c = Math.floor(Math.random() * (a - 1)) + 1;
+            x = Math.floor(Math.random() * 11) - 5;
+            d = (a - c) * x + b;
+        } while (d < -10 || d > 20);
+        document.getElementById('rangoN3a').value = a;
+        document.getElementById('rangoN3b').value = b;
+        document.getElementById('rangoN3c').value = c;
+        document.getElementById('rangoN3d').value = d;
+    }
+    actualizarTodo();
+    respuestaX.value = '';
+}
+
+// ASIGNAR EVENTOS DE CAMBIO
+document.getElementById('rangoN1a').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN1b').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN2a').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN2b').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN2c').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN3a').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN3b').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN3c').addEventListener('input', actualizarTodo);
+document.getElementById('rangoN3d').addEventListener('input', actualizarTodo);
+
+actualizarTodo();
+</script>
+</body>
+</html>
